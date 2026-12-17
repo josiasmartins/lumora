@@ -15,6 +15,8 @@ Flutter · Android
 - Aplica um filtro âmbar sobre **toda a tela** (por cima de qualquer app) para reduzir a luz azul.
 - Controles de **redução de luz azul** e **escurecimento** da tela.
 - Três ambientes prontos: *Entardecer*, *Leitura* e *Madrugada*.
+- **Automático por horário**: liga e desliga sozinho (ex.: 20:00 às 07:00), mesmo com o app fechado e depois de reiniciar o celular.
+- Os controles aplicam **ao vivo** enquanto você arrasta.
 - Lembra suas configurações e reativa o filtro ao abrir.
 - Tela "O que a ciência diz?" com a evidência e as fontes.
 

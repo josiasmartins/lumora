@@ -5,9 +5,15 @@ import '../core/theme.dart';
 
 /// Botão circular grande que liga/desliga o filtro.
 class PowerButton extends StatelessWidget {
-  const PowerButton({super.key, required this.active, required this.onTap});
+  const PowerButton({
+    super.key,
+    required this.active,
+    required this.label,
+    required this.onTap,
+  });
 
   final bool active;
+  final String label;
   final VoidCallback onTap;
 
   @override
@@ -69,8 +75,8 @@ class PowerButton extends StatelessWidget {
         AnimatedSwitcher(
           duration: const Duration(milliseconds: 250),
           child: Text(
-            active ? 'Filtro ativo' : 'Toque para ativar',
-            key: ValueKey(active),
+            label,
+            key: ValueKey(label),
             style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w600,

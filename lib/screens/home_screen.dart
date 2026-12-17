@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../controllers/filter_controller.dart';
@@ -10,6 +12,8 @@ import '../widgets/permission_banner.dart';
 import '../widgets/permission_guide.dart';
 import '../widgets/power_button.dart';
 import '../widgets/preset_card.dart';
+import '../core/time_format.dart';
+import '../widgets/schedule_card.dart';
 import 'science_sheet.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -23,16 +27,20 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   FilterController get _c => widget.controller;
+  Timer? _clock;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _c.addListener(_showErrorIfAny);
+    // O horário automático pode virar com o app aberto.
+    _clock = Timer.periodic(const Duration(seconds: 20), (_) => _c.refreshState());
   }
 
   @override
   void dispose() {
+    _clock?.cancel();
     _c.removeListener(_showErrorIfAny);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -41,7 +49,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // O usuário pode ter concedido a permissão nas configurações do sistema.
-    if (state == AppLifecycleState.resumed) _c.refreshPermission();
+    if (state == AppLifecycleState.resumed) {
+      _c.refreshPermission();
+      _c.refreshState();
+    }
   }
 
   Future<void> _askPermission() async {
@@ -54,6 +65,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       case null:
         break;
     }
+  }
+
+  String _powerLabel() {
+    if (!_c.auto) return _c.active ? 'Filtro ativo' : 'Toque para ativar';
+    return _c.active
+        ? 'Ativo até ${formatMinutes(_c.endMinutes)}'
+        : 'Liga às ${formatMinutes(_c.startMinutes)}';
   }
 
   Future<void> _onPowerTap() async {
@@ -91,12 +109,25 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ],
                 const SizedBox(height: 28),
                 Center(
-                  child: PowerButton(active: _c.active, onTap: _onPowerTap),
+                  child: PowerButton(
+                    active: _c.active,
+                    label: _powerLabel(),
+                    onTap: _onPowerTap,
+                  ),
                 ),
                 const SizedBox(height: 32),
                 _PresetsSection(controller: _c),
                 const SizedBox(height: 16),
                 _AdjustmentsCard(controller: _c),
+                const SizedBox(height: 16),
+                ScheduleCard(
+                  enabled: _c.auto,
+                  startMinutes: _c.startMinutes,
+                  endMinutes: _c.endMinutes,
+                  onToggle: _c.setAuto,
+                  onStartChanged: _c.setStart,
+                  onEndChanged: _c.setEnd,
+                ),
                 const SizedBox(height: 16),
                 _ScienceTile(onTap: () => showScienceSheet(context)),
               ],

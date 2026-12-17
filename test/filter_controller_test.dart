@@ -10,6 +10,7 @@ class _FakeOverlay extends OverlayService {
   _FakeOverlay({this.permission = true});
 
   bool permission;
+  bool autoShowing = false;
   final calls = <String>[];
 
   @override
@@ -19,11 +20,44 @@ class _FakeOverlay extends OverlayService {
   Future<void> requestPermission() async => calls.add('permission');
 
   @override
-  Future<void> apply({required int filter, required int dim}) async =>
-      calls.add('apply:$filter:$dim');
+  Future<bool> configure({
+    required int filter,
+    required int dim,
+    required bool manual,
+    required bool auto,
+    required int startMinutes,
+    required int endMinutes,
+  }) async {
+    calls.add('configure:manual=$manual:auto=$auto:$startMinutes-$endMinutes');
+    return auto ? autoShowing : manual;
+  }
 
   @override
-  Future<void> stop() async => calls.add('stop');
+  Future<bool> toggleNow() async {
+    calls.add('toggleNow');
+    autoShowing = !autoShowing;
+    return autoShowing;
+  }
+
+  @override
+  Future<bool> isShowing() async => autoShowing;
+
+  @override
+  Future<void> adjust({required int filter, required int dim}) async =>
+      calls.add('adjust:$filter:$dim');
+}
+
+class _ThrowingOverlay extends _FakeOverlay {
+  @override
+  Future<bool> configure({
+    required int filter,
+    required int dim,
+    required bool manual,
+    required bool auto,
+    required int startMinutes,
+    required int endMinutes,
+  }) async =>
+      throw PlatformException(code: 'x', message: 'falhou');
 }
 
 Future<FilterController> _build(_FakeOverlay overlay) async {
@@ -33,6 +67,7 @@ Future<FilterController> _build(_FakeOverlay overlay) async {
     settings: await SettingsRepository.create(),
   );
   await c.init();
+  overlay.calls.clear();
   return c;
 }
 
@@ -43,11 +78,11 @@ void main() {
 
     await c.toggle();
     expect(c.active, isTrue);
-    expect(overlay.calls.last, 'apply:50:10');
+    expect(overlay.calls.last, startsWith('configure:manual=true'));
 
     await c.toggle();
     expect(c.active, isFalse);
-    expect(overlay.calls.last, 'stop');
+    expect(overlay.calls.last, startsWith('configure:manual=false'));
   });
 
   test('sem permissão, toggle pede permissão e não ativa', () async {
@@ -59,24 +94,68 @@ void main() {
     expect(overlay.calls, ['permission']);
   });
 
-  test('selecionar ambiente atualiza valores', () async {
-    final c = await _build(_FakeOverlay());
+  test('selecionar ambiente atualiza valores e aplica na hora', () async {
+    final overlay = _FakeOverlay();
+    final c = await _build(overlay);
     await c.selectPreset(Preset.all.last);
     expect(c.isPresetSelected(Preset.all.last), isTrue);
     expect(c.filter, 75);
+    expect(overlay.calls, contains('adjust:75:30'));
+  });
+
+  test('slider aplica a cada movimento, sem esperar soltar', () async {
+    final overlay = _FakeOverlay();
+    final c = await _build(overlay);
+
+    c.setFilter(30);
+    c.setFilter(31);
+    c.setDim(5);
+    expect(overlay.calls, ['adjust:30:10', 'adjust:31:10', 'adjust:31:5']);
   });
 
   test('erro da plataforma desativa e expõe mensagem', () async {
-    final overlay = _ThrowingOverlay();
-    final c = await _build(overlay);
+    final c = await _build(_ThrowingOverlay());
     await c.toggle();
     expect(c.active, isFalse);
     expect(c.error, 'falhou');
   });
-}
 
-class _ThrowingOverlay extends _FakeOverlay {
-  @override
-  Future<void> apply({required int filter, required int dim}) async =>
-      throw PlatformException(code: 'x', message: 'falhou');
+  test('modo automático envia horários e botão só ajusta até a virada',
+      () async {
+    final overlay = _FakeOverlay();
+    final c = await _build(overlay);
+
+    expect(await c.setAuto(true), isTrue);
+    expect(overlay.calls.last, 'configure:manual=false:auto=true:1200-420');
+
+    await c.setStart(22 * 60);
+    expect(overlay.calls.last, 'configure:manual=false:auto=true:1320-420');
+
+    await c.toggle();
+    expect(overlay.calls.last, 'toggleNow');
+    expect(c.active, isTrue);
+
+    await c.toggle();
+    expect(c.active, isFalse);
+  });
+
+  test('automático sem permissão pede permissão e não ativa', () async {
+    final overlay = _FakeOverlay(permission: false);
+    final c = await _build(overlay);
+
+    expect(await c.setAuto(true), isFalse);
+    expect(c.auto, isFalse);
+    expect(overlay.calls, ['permission']);
+  });
+
+  test('refreshState acompanha a virada de horário', () async {
+    final overlay = _FakeOverlay();
+    final c = await _build(overlay);
+    await c.setAuto(true);
+    expect(c.active, isFalse);
+
+    overlay.autoShowing = true; // o horário chegou
+    await c.refreshState();
+    expect(c.active, isTrue);
+  });
 }

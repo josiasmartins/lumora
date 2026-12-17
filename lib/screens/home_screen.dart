@@ -14,6 +14,7 @@ import '../widgets/power_button.dart';
 import '../widgets/preset_card.dart';
 import '../core/time_format.dart';
 import '../widgets/schedule_card.dart';
+import '../widgets/smart_card.dart';
 import 'science_sheet.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -116,15 +117,26 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ),
                 ),
                 const SizedBox(height: 32),
-                _PresetsSection(controller: _c),
-                const SizedBox(height: 16),
-                _AdjustmentsCard(controller: _c),
+                if (!_c.usesSmart) ...[
+                  _PresetsSection(controller: _c),
+                  const SizedBox(height: 16),
+                ],
+                if (_c.usesSmart)
+                  SmartCard(
+                    filter: _c.appliedFilter,
+                    dim: _c.appliedDim,
+                    showing: _c.active,
+                  )
+                else
+                  _AdjustmentsCard(controller: _c),
                 const SizedBox(height: 16),
                 ScheduleCard(
                   enabled: _c.auto,
                   startMinutes: _c.startMinutes,
                   endMinutes: _c.endMinutes,
+                  smart: _c.smart,
                   onToggle: _c.setAuto,
+                  onSmartToggle: _c.setSmart,
                   onStartChanged: _c.setStart,
                   onEndChanged: _c.setEnd,
                 ),

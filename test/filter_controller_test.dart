@@ -19,28 +19,32 @@ class _FakeOverlay extends OverlayService {
   @override
   Future<void> requestPermission() async => calls.add('permission');
 
+  OverlayState _state(bool showing) =>
+      OverlayState(showing: showing, filter: showing ? 55 : 0, dim: showing ? 5 : 0);
+
   @override
-  Future<bool> configure({
+  Future<OverlayState> configure({
     required int filter,
     required int dim,
     required bool manual,
     required bool auto,
+    required bool smart,
     required int startMinutes,
     required int endMinutes,
   }) async {
-    calls.add('configure:manual=$manual:auto=$auto:$startMinutes-$endMinutes');
-    return auto ? autoShowing : manual;
+    calls.add('configure:manual=$manual:auto=$auto:smart=$smart:$startMinutes-$endMinutes');
+    return _state(auto ? autoShowing : manual);
   }
 
   @override
-  Future<bool> toggleNow() async {
+  Future<OverlayState> toggleNow() async {
     calls.add('toggleNow');
     autoShowing = !autoShowing;
-    return autoShowing;
+    return _state(autoShowing);
   }
 
   @override
-  Future<bool> isShowing() async => autoShowing;
+  Future<OverlayState> state() async => _state(autoShowing);
 
   @override
   Future<void> adjust({required int filter, required int dim}) async =>
@@ -49,11 +53,12 @@ class _FakeOverlay extends OverlayService {
 
 class _ThrowingOverlay extends _FakeOverlay {
   @override
-  Future<bool> configure({
+  Future<OverlayState> configure({
     required int filter,
     required int dim,
     required bool manual,
     required bool auto,
+    required bool smart,
     required int startMinutes,
     required int endMinutes,
   }) async =>
@@ -72,6 +77,7 @@ Future<FilterController> _build(_FakeOverlay overlay) async {
 }
 
 void main() {
+  _smartTests();
   test('toggle liga e desliga o filtro', () async {
     final overlay = _FakeOverlay();
     final c = await _build(overlay);
@@ -126,10 +132,10 @@ void main() {
     final c = await _build(overlay);
 
     expect(await c.setAuto(true), isTrue);
-    expect(overlay.calls.last, 'configure:manual=false:auto=true:1200-420');
+    expect(overlay.calls.last, 'configure:manual=false:auto=true:smart=true:1200-420');
 
     await c.setStart(22 * 60);
-    expect(overlay.calls.last, 'configure:manual=false:auto=true:1320-420');
+    expect(overlay.calls.last, 'configure:manual=false:auto=true:smart=true:1320-420');
 
     await c.toggle();
     expect(overlay.calls.last, 'toggleNow');
@@ -157,5 +163,24 @@ void main() {
     overlay.autoShowing = true; // o horário chegou
     await c.refreshState();
     expect(c.active, isTrue);
+  });
+}
+
+void _smartTests() {
+  test('ajuste inteligente mostra o nível calculado pelo sistema', () async {
+    final overlay = _FakeOverlay();
+    final c = await _build(overlay);
+    await c.setAuto(true);
+    overlay.autoShowing = true;
+    await c.refreshState();
+
+    expect(c.usesSmart, isTrue);
+    expect(c.appliedFilter, 55);
+    expect(c.appliedDim, 5);
+
+    await c.setSmart(false);
+    expect(c.usesSmart, isFalse);
+    expect(c.appliedFilter, 50); // volta a usar os sliders
+    expect(overlay.calls.last, contains('smart=false'));
   });
 }

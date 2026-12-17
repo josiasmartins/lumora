@@ -43,13 +43,14 @@ class MainActivity : FlutterActivity() {
                             auto = call.argument<Boolean>("auto") ?: old.auto,
                             startMin = call.argument<Int>("inicio") ?: old.startMin,
                             endMin = call.argument<Int>("fim") ?: old.endMin,
+                            smart = call.argument<Boolean>("inteligente") ?: old.smart,
                             // mudar a agenda descarta ajuste manual anterior
                             override = -1,
                             lastInWindow = -1,
                         )
                         cfg.save(this)
                         sincronizar(cfg)
-                        result.success(mostrandoAgora())
+                        result.success(estado())
                     }
                     "alternarAgora" -> {
                         val cfg = Config.load(this)
@@ -61,7 +62,7 @@ class MainActivity : FlutterActivity() {
                         )
                         novo.save(this)
                         sincronizar(novo)
-                        result.success(mostrandoAgora())
+                        result.success(estado())
                     }
                     "ajustar" -> {
                         // Ajuste ao vivo enquanto o slider se move: sem reiniciar o servico.
@@ -73,15 +74,22 @@ class MainActivity : FlutterActivity() {
                         OverlayService.instance?.avaliar()
                         result.success(null)
                     }
-                    "estado" -> result.success(mostrandoAgora())
+                    "estado" -> result.success(estado())
                     else -> result.notImplemented()
                 }
             }
     }
 
-    private fun mostrandoAgora(): Boolean {
+    /** Situação atual: se aparece e com que intensidade. */
+    private fun estado(): Map<String, Any> {
         val cfg = Config.load(this)
-        return cfg.shouldShow(cfg.inWindow(Config.nowMinutes()))
+        val agora = Config.nowMinutes()
+        val (f, d) = cfg.levels(agora)
+        return mapOf(
+            "mostrando" to cfg.shouldShow(cfg.inWindow(agora)),
+            "filtro" to f,
+            "escurecer" to d,
+        )
     }
 
     private fun sincronizar(cfg: Config) {

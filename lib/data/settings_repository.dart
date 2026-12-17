@@ -7,6 +7,7 @@ class Settings {
     this.filter = 50,
     this.dim = 10,
     this.auto = false,
+    this.smart = true,
     this.startMinutes = 20 * 60,
     this.endMinutes = 7 * 60,
   });
@@ -18,6 +19,9 @@ class Settings {
 
   /// Modo automático por horário.
   final bool auto;
+
+  /// No automático, a intensidade é calculada pela hora.
+  final bool smart;
   final int startMinutes;
   final int endMinutes;
 }
@@ -35,6 +39,7 @@ class SettingsRepository {
         filter: _prefs.getDouble('filter') ?? 50,
         dim: _prefs.getDouble('dim') ?? 10,
         auto: _prefs.getBool('auto') ?? false,
+        smart: _prefs.getBool('smart') ?? true,
         startMinutes: _prefs.getInt('start') ?? 20 * 60,
         endMinutes: _prefs.getInt('end') ?? 7 * 60,
       );
@@ -44,6 +49,7 @@ class SettingsRepository {
     await _prefs.setDouble('filter', s.filter);
     await _prefs.setDouble('dim', s.dim);
     await _prefs.setBool('auto', s.auto);
+    await _prefs.setBool('smart', s.smart);
     await _prefs.setInt('start', s.startMinutes);
     await _prefs.setInt('end', s.endMinutes);
   }

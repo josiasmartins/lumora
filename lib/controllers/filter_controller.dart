@@ -19,6 +19,9 @@ class FilterController extends ChangeNotifier {
   bool _manualOn = false;
   bool _auto = false;
   bool _showing = false;
+  bool _smart = true;
+  int _liveFilter = 0;
+  int _liveDim = 0;
   double _filter = 50;
   double _dim = 10;
   int _start = 20 * 60;
@@ -29,6 +32,14 @@ class FilterController extends ChangeNotifier {
   /// Se o filtro está aparecendo agora.
   bool get active => _auto ? _showing : _manualOn;
   bool get auto => _auto;
+  bool get smart => _smart;
+
+  /// `true` quando a intensidade vem da curva automática, não dos sliders.
+  bool get usesSmart => _auto && _smart;
+
+  /// Intensidade aplicada agora (na curva inteligente muda ao longo da noite).
+  int get appliedFilter => usesSmart ? _liveFilter : _filter.round();
+  int get appliedDim => usesSmart ? _liveDim : _dim.round();
   double get filter => _filter;
   double get dim => _dim;
   int get startMinutes => _start;
@@ -44,6 +55,7 @@ class FilterController extends ChangeNotifier {
     final s = _settings.load();
     _manualOn = s.active;
     _auto = s.auto;
+    _smart = s.smart;
     _filter = s.filter;
     _dim = s.dim;
     _start = s.startMinutes;
@@ -65,9 +77,9 @@ class FilterController extends ChangeNotifier {
   /// Relê do sistema se o filtro está aparecendo (o horário pode ter virado).
   Future<void> refreshState() async {
     if (!_auto) return;
-    final showing = await _overlay.isShowing();
-    if (showing != _showing) {
-      _showing = showing;
+    final s = await _overlay.state();
+    if (s.showing != _showing || s.filter != _liveFilter || s.dim != _liveDim) {
+      _apply(s);
       notifyListeners();
     }
   }
@@ -83,7 +95,7 @@ class FilterController extends ChangeNotifier {
     }
     if (_auto) {
       // No automático o botão só ajusta até a próxima virada de horário.
-      _showing = await _overlay.toggleNow();
+      _apply(await _overlay.toggleNow());
       notifyListeners();
       return;
     }
@@ -102,6 +114,13 @@ class FilterController extends ChangeNotifier {
     notifyListeners();
     await _persistAndSync();
     return true;
+  }
+
+  /// Liga ou desliga o ajuste inteligente (curva automática da noite).
+  Future<void> setSmart(bool value) async {
+    _smart = value;
+    notifyListeners();
+    await _persistAndSync();
   }
 
   Future<void> setStart(int minutes) async {
@@ -153,6 +172,7 @@ class FilterController extends ChangeNotifier {
         filter: _filter,
         dim: _dim,
         auto: _auto,
+        smart: _smart,
         startMinutes: _start,
         endMinutes: _end,
       ));
@@ -164,20 +184,27 @@ class FilterController extends ChangeNotifier {
 
   Future<void> _sync() async {
     try {
-      _showing = await _overlay.configure(
+      _apply(await _overlay.configure(
         filter: _filter.round(),
         dim: _dim.round(),
         manual: _manualOn,
         auto: _auto,
+        smart: _smart,
         startMinutes: _start,
         endMinutes: _end,
-      );
+      ));
     } on PlatformException catch (e) {
       _fail(e.message ?? 'Não foi possível aplicar o filtro.');
     } on MissingPluginException {
       _fail('O filtro só funciona no Android.');
     }
     notifyListeners();
+  }
+
+  void _apply(OverlayState s) {
+    _showing = s.showing;
+    _liveFilter = s.filter;
+    _liveDim = s.dim;
   }
 
   void _fail(String message) {

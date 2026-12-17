@@ -9,17 +9,21 @@ class ScheduleCard extends StatelessWidget {
   const ScheduleCard({
     super.key,
     required this.enabled,
+    required this.smart,
     required this.startMinutes,
     required this.endMinutes,
     required this.onToggle,
+    required this.onSmartToggle,
     required this.onStartChanged,
     required this.onEndChanged,
   });
 
   final bool enabled;
+  final bool smart;
   final int startMinutes;
   final int endMinutes;
   final ValueChanged<bool> onToggle;
+  final ValueChanged<bool> onSmartToggle;
   final ValueChanged<int> onStartChanged;
   final ValueChanged<int> onEndChanged;
 
@@ -83,6 +87,26 @@ class ScheduleCard extends StatelessWidget {
                   onTap: () => _pick(context, endMinutes, onEndChanged),
                 ),
               ),
+            ],
+          ),
+          const Divider(height: 28, color: Colors.white12),
+          Row(
+            children: [
+              const Icon(Icons.auto_awesome_rounded, color: LumoraColors.amber),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Ajuste inteligente',
+                        style: TextStyle(fontWeight: FontWeight.w600)),
+                    SizedBox(height: 2),
+                    Text('Intensidade sobe aos poucos e desce ao amanhecer',
+                        style: TextStyle(fontSize: 12, color: Colors.white60)),
+                  ],
+                ),
+              ),
+              Switch(value: smart, onChanged: enabled ? onSmartToggle : null),
             ],
           ),
         ],

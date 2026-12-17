@@ -79,7 +79,12 @@ class OverlayService : Service() {
             cfg.save(this)
         }
         val mostrar = cfg.shouldShow(dentro)
-        if (mostrar) mostrar(cfg.filter, cfg.dim) else esconder()
+        if (mostrar) {
+            val (f, d) = cfg.levels(Config.nowMinutes())
+            mostrar(f, d)
+        } else {
+            esconder()
+        }
         notificar(cfg, mostrar)
     }
 

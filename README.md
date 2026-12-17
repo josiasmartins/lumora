@@ -25,7 +25,7 @@ Flutter · Android
 
 | Tema | Evidência |
 |------|-----------|
-| **Sono** | Luz de telas à noite pode suprimir a melatonina e atrasar o relógio biológico. Reduzir luz azul e brilho à noite é razoável. | Mudar só a cor ajuda pouco; reduzir o brilho junto é o que pesa ([estudo](https://pubmed.ncbi.nlm.nih.gov/36854795/)). |
+| **Sono** | Luz de telas à noite pode suprimir a melatonina e atrasar o relógio biológico. Reduzir luz azul e brilho à noite é razoável. Mudar só a cor ajuda pouco; reduzir o brilho junto é o que pesa ([estudo](https://pubmed.ncbi.nlm.nih.gov/36854795/)). |
 | **Olhos** | A revisão [Cochrane de 2022](https://www.cochrane.org/CD013244) não achou benefício claro de filtrar luz azul contra fadiga visual nem proteção da retina. Pausas (regra 20-20-20) ajudam mais. |
 | **Pele** | Estudos de laboratório com luz visível *intensa* mostram pigmentação em peles mais escuras. Não há evidência de dano causado por telas. |
 | **Olheiras** | Têm causas variadas (genética, pigmentação, vasos, inchaço). Nenhuma revisão encontrada aponta telas como causa; dormir bem é o que mais ajuda. [Revisão](https://pubmed.ncbi.nlm.nih.gov/26962392/) |

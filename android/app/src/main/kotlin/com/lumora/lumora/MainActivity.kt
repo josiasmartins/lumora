@@ -15,6 +15,15 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "temPermissao" -> result.success(Settings.canDrawOverlays(this))
+                    "abrirDetalhesApp" -> {
+                        startActivity(
+                            Intent(
+                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.parse("package:$packageName")
+                            )
+                        )
+                        result.success(null)
+                    }
                     "pedirPermissao" -> {
                         startActivity(
                             Intent(

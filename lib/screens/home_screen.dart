@@ -7,6 +7,7 @@ import '../widgets/app_header.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/labeled_slider.dart';
 import '../widgets/permission_banner.dart';
+import '../widgets/permission_guide.dart';
 import '../widgets/power_button.dart';
 import '../widgets/preset_card.dart';
 import 'science_sheet.dart';
@@ -43,6 +44,26 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) _c.refreshPermission();
   }
 
+  Future<void> _askPermission() async {
+    final choice = await showPermissionGuide(context);
+    switch (choice) {
+      case PermissionChoice.list:
+        await _c.requestPermission();
+      case PermissionChoice.appDetails:
+        await _c.openAppDetails();
+      case null:
+        break;
+    }
+  }
+
+  Future<void> _onPowerTap() async {
+    if (!_c.active && !_c.hasPermission) {
+      await _askPermission();
+    } else {
+      await _c.toggle();
+    }
+  }
+
   void _showErrorIfAny() {
     final msg = _c.error;
     if (msg == null || !mounted) return;
@@ -66,11 +87,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 const AppHeader(),
                 if (!_c.hasPermission) ...[
                   const SizedBox(height: 16),
-                  PermissionBanner(onAllow: _c.requestPermission),
+                  PermissionBanner(onAllow: _askPermission),
                 ],
                 const SizedBox(height: 28),
                 Center(
-                  child: PowerButton(active: _c.active, onTap: _c.toggle),
+                  child: PowerButton(active: _c.active, onTap: _onPowerTap),
                 ),
                 const SizedBox(height: 32),
                 _PresetsSection(controller: _c),

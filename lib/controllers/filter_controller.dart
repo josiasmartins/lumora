@@ -53,6 +53,8 @@ class FilterController extends ChangeNotifier {
 
   Future<void> requestPermission() => _overlay.requestPermission();
 
+  Future<void> openAppDetails() => _overlay.openAppDetails();
+
   Future<void> toggle() async {
     if (!_active && !_hasPermission) {
       await _overlay.requestPermission();

@@ -1,0 +1,193 @@
+import 'package:flutter/material.dart';
+
+import '../controllers/filter_controller.dart';
+import '../core/theme.dart';
+import '../models/preset.dart';
+import '../widgets/app_header.dart';
+import '../widgets/glass_card.dart';
+import '../widgets/labeled_slider.dart';
+import '../widgets/permission_banner.dart';
+import '../widgets/power_button.dart';
+import '../widgets/preset_card.dart';
+import 'science_sheet.dart';
+
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key, required this.controller});
+
+  final FilterController controller;
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
+  FilterController get _c => widget.controller;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _c.addListener(_showErrorIfAny);
+  }
+
+  @override
+  void dispose() {
+    _c.removeListener(_showErrorIfAny);
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // O usuário pode ter concedido a permissão nas configurações do sistema.
+    if (state == AppLifecycleState.resumed) _c.refreshPermission();
+  }
+
+  void _showErrorIfAny() {
+    final msg = _c.error;
+    if (msg == null || !mounted) return;
+    _c.clearError();
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LumoraColors.backgroundGradient,
+        ),
+        child: SafeArea(
+          child: ListenableBuilder(
+            listenable: _c,
+            builder: (context, _) => ListView(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+              children: [
+                const AppHeader(),
+                if (!_c.hasPermission) ...[
+                  const SizedBox(height: 16),
+                  PermissionBanner(onAllow: _c.requestPermission),
+                ],
+                const SizedBox(height: 28),
+                Center(
+                  child: PowerButton(active: _c.active, onTap: _c.toggle),
+                ),
+                const SizedBox(height: 32),
+                _PresetsSection(controller: _c),
+                const SizedBox(height: 16),
+                _AdjustmentsCard(controller: _c),
+                const SizedBox(height: 16),
+                _ScienceTile(onTap: () => showScienceSheet(context)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PresetsSection extends StatelessWidget {
+  const _PresetsSection({required this.controller});
+
+  final FilterController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Ambientes',
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            for (final p in Preset.all) ...[
+              Expanded(
+                child: PresetCard(
+                  preset: p,
+                  selected: controller.isPresetSelected(p),
+                  onTap: () => controller.selectPreset(p),
+                ),
+              ),
+              if (p != Preset.all.last) const SizedBox(width: 10),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _AdjustmentsCard extends StatelessWidget {
+  const _AdjustmentsCard({required this.controller});
+
+  final FilterController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassCard(
+      child: Column(
+        children: [
+          LabeledSlider(
+            title: 'Redução de luz azul',
+            icon: Icons.filter_drama_rounded,
+            value: controller.filter,
+            max: 100,
+            onChanged: controller.setFilter,
+            onChangeEnd: controller.commit,
+          ),
+          const Divider(height: 28, color: Colors.white12),
+          LabeledSlider(
+            title: 'Escurecer tela',
+            icon: Icons.brightness_4_rounded,
+            value: controller.dim,
+            max: 80,
+            onChanged: controller.setDim,
+            onChangeEnd: controller.commit,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ScienceTile extends StatelessWidget {
+  const _ScienceTile({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: const GlassCard(
+        child: Row(
+          children: [
+            Icon(Icons.science_rounded, color: LumoraColors.amber),
+            SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'O que a ciência diz?',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  SizedBox(height: 2),
+                  Text(
+                    'Sono, olhos e pele — com fontes',
+                    style: TextStyle(fontSize: 12, color: Colors.white60),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: Colors.white54),
+          ],
+        ),
+      ),
+    );
+  }
+}

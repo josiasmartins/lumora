@@ -1,0 +1,67 @@
+# ─────────────────────────────────────────────
+#  Lumora · .gitignore
+# ─────────────────────────────────────────────
+
+# ── Flutter / Dart ───────────────────────────
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+coverage/
+*.g.dart
+*.freezed.dart
+.metadata
+.flutter-plugins-dependencies
+devtools_options.yaml
+# pubspec.lock é mantido: é um app, não uma biblioteca
+
+# ── Android ──────────────────────────────────
+android/.gradle/
+android/.kotlin/
+android/captures/
+android/local.properties
+android/gradle-wrapper.jar
+android/app/debug/
+android/app/profile/
+android/app/release/
+*.apk
+*.aab
+*.jks
+*.keystore
+key.properties
+GeneratedPluginRegistrant.*
+
+# ── Segredos (nunca versionar) ───────────────
+.env
+.env.*
+*.pem
+google-services.json
+secrets.*
+
+# ── IDEs e editores ──────────────────────────
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+*.swp
+*.swo
+*~
+
+# ── Claude Code (config local) ───────────────
+.claude/settings.local.json
+
+# ── Sistema operacional ──────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+$RECYCLE.BIN/
+
+# ── Logs e temporários ───────────────────────
+*.log
+*.tmp
+*.bak
+migrate_working_dir/

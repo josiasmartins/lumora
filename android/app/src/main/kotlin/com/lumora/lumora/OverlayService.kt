@@ -32,6 +32,8 @@ class OverlayService : Service() {
     private var camadaQuente: View? = null
     private var camadaEscura: View? = null
     private var registrado = false
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val retomar = Runnable { avaliar() }
 
     private val ticker = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) = avaliar()
@@ -45,6 +47,9 @@ class OverlayService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACAO_PAUSAR) {
+            Config.load(this).copy(pausedUntil = System.currentTimeMillis() + PAUSA_MS).save(this)
+        }
         // Precisa chamar startForeground logo após ser iniciado como serviço em primeiro plano.
         notificar(Config.load(this), false)
         registrar()
@@ -78,14 +83,20 @@ class OverlayService : Service() {
             cfg = cfg.copy(override = -1, lastInWindow = situacao)
             cfg.save(this)
         }
-        val mostrar = cfg.shouldShow(dentro)
+        val pausado = cfg.isPaused()
+        val mostrar = cfg.shouldShow(dentro) && !pausado
+        if (pausado) {
+            // volta sozinho quando a pausa termina
+            handler.removeCallbacks(retomar)
+            handler.postDelayed(retomar, (cfg.pausedUntil - System.currentTimeMillis()).coerceAtLeast(1000))
+        }
         if (mostrar) {
             val (f, d) = cfg.levels(Config.nowMinutes())
             mostrar(f, d)
         } else {
             esconder()
         }
-        notificar(cfg, mostrar)
+        notificar(cfg, mostrar, pausado)
     }
 
     private fun mostrar(filtro: Int, escurecer: Int) {
@@ -119,6 +130,10 @@ class OverlayService : Service() {
                         WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                     PixelFormat.TRANSLUCENT
                 )
+                // Android 12+ bloqueia toques que atravessam janelas com opacidade acima de 0,8
+                // (por isso diálogos do sistema ficavam sem resposta). Mantemos 0,8 e
+                // compensamos o valor nas camadas.
+                params.alpha = JANELA_ALFA
                 params.gravity = Gravity.TOP or Gravity.START
                 params.x = -100
                 params.y = -200
@@ -126,9 +141,9 @@ class OverlayService : Service() {
                 raiz = r
             }
             // Tom laranja (âmbar) absorve o azul. Máximo de ~60% de opacidade.
-            val alfaQuente = (filtro.coerceIn(0, 100) * 0.6 * 2.55).toInt()
+            val alfaQuente = (filtro.coerceIn(0, 100) * 0.6 * 2.55 / JANELA_ALFA).toInt().coerceAtMost(255)
             camadaQuente?.setBackgroundColor(Color.argb(alfaQuente, 255, 110, 0))
-            val alfaEscuro = (escurecer.coerceIn(0, 80) * 2.55).toInt()
+            val alfaEscuro = (escurecer.coerceIn(0, 80) * 2.55 / JANELA_ALFA).toInt().coerceAtMost(255)
             camadaEscura?.setBackgroundColor(Color.argb(alfaEscuro, 0, 0, 0))
         } catch (e: Exception) {
             // Sem permissão de sobreposição: o app avisa o usuário na próxima abertura.
@@ -141,7 +156,7 @@ class OverlayService : Service() {
         raiz = null
     }
 
-    private fun notificar(cfg: Config, mostrando: Boolean) {
+    private fun notificar(cfg: Config, mostrando: Boolean, pausado: Boolean = false) {
         val id = "lumora_canal"
         val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -150,6 +165,7 @@ class OverlayService : Service() {
             )
         }
         val texto = when {
+            pausado -> "Pausado por 2 min"
             !cfg.auto -> "Filtro ativo"
             mostrando -> "Automático: ativo até ${Config.fmt(cfg.endMin)}"
             else -> "Automático: liga às ${Config.fmt(cfg.startMin)}"
@@ -166,6 +182,16 @@ class OverlayService : Service() {
             .setContentText(texto)
             .setSmallIcon(android.R.drawable.ic_menu_view)
             .setContentIntent(abrir)
+            .addAction(
+                Notification.Action.Builder(
+                    null, "Pausar 2 min",
+                    PendingIntent.getService(
+                        this, 1,
+                        Intent(this, OverlayService::class.java).setAction(ACAO_PAUSAR),
+                        PendingIntent.FLAG_IMMUTABLE
+                    )
+                ).build()
+            )
             .setOngoing(true)
             .build()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -178,9 +204,13 @@ class OverlayService : Service() {
     companion object {
         @Volatile
         var instance: OverlayService? = null
+        const val JANELA_ALFA = 0.8f
+        const val ACAO_PAUSAR = "com.lumora.lumora.PAUSAR"
+        const val PAUSA_MS = 2 * 60 * 1000L
     }
 
     override fun onDestroy() {
+        handler.removeCallbacks(retomar)
         if (registrado) runCatching { unregisterReceiver(ticker) }
         registrado = false
         if (instance === this) instance = null

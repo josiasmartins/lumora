@@ -16,6 +16,8 @@ data class Config(
     val lastInWindow: Int = -1,
     /** No automático, calcula sozinho a intensidade conforme a hora. */
     val smart: Boolean = true,
+    /** Instante (ms) até o qual o filtro fica pausado, para o usuário tocar em diálogos do sistema. */
+    val pausedUntil: Long = 0L,
 ) {
     fun save(c: Context) {
         c.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit()
@@ -24,8 +26,11 @@ data class Config(
             .putInt("start", startMin).putInt("end", endMin)
             .putInt("override", override).putInt("lastInWindow", lastInWindow)
             .putBoolean("smart", smart)
+            .putLong("pausedUntil", pausedUntil)
             .apply()
     }
+
+    fun isPaused(now: Long = System.currentTimeMillis()): Boolean = now < pausedUntil
 
     /** `true` se o filtro deve aparecer agora. */
     fun shouldShow(inWindow: Boolean): Boolean = when {
@@ -94,6 +99,7 @@ data class Config(
                 override = p.getInt("override", d.override),
                 lastInWindow = p.getInt("lastInWindow", d.lastInWindow),
                 smart = p.getBoolean("smart", d.smart),
+                pausedUntil = p.getLong("pausedUntil", d.pausedUntil),
             )
         }
 

@@ -28,6 +28,7 @@ class MainActivity : FlutterActivity() {
                 when (call.method) {
                     "temPermissao" -> result.success(Settings.canDrawOverlays(this))
                     "pedirPermissao" -> {
+                        pausarFiltro()
                         startActivity(
                             Intent(
                                 Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
@@ -37,6 +38,7 @@ class MainActivity : FlutterActivity() {
                         result.success(null)
                     }
                     "abrirDetalhesApp" -> {
+                        pausarFiltro()
                         startActivity(
                             Intent(
                                 Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
@@ -89,6 +91,15 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    /**
+     * Esconde o nosso filtro por alguns minutos. As telas de permissão do Android
+     * recusam toques ("sobreposição detectada") se houver qualquer overlay por cima.
+     */
+    private fun pausarFiltro() {
+        Config.load(this).copy(pausedUntil = System.currentTimeMillis() + 3 * 60 * 1000L).save(this)
+        OverlayService.instance?.avaliar()
     }
 
     /** Situação atual: se aparece e com que intensidade. */

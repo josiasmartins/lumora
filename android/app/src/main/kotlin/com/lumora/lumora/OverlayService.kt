@@ -46,6 +46,13 @@ class OverlayService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    /** Ao girar a tela, o tamanho do filtro precisa ser recalculado (senão corta no meio). */
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        esconder()
+        avaliar()
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACAO_PAUSAR) {
             Config.load(this).copy(pausedUntil = System.currentTimeMillis() + PAUSA_MS).save(this)

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/keys.dart';
 import '../core/theme.dart';
 import 'glass_card.dart';
 
@@ -19,6 +20,7 @@ class SmartCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GlassCard(
+      key: LumoraKeys.smartCard,
       borderColor: LumoraColors.amber.withValues(alpha: .35),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -36,10 +38,12 @@ class SmartCard extends StatelessWidget {
             children: [
               Expanded(
                   child: _Stat(
+                      valueKey: LumoraKeys.smartFilterValue,
                       label: 'Luz azul reduzida',
                       value: showing ? '$filter%' : '—')),
               Expanded(
                   child: _Stat(
+                      valueKey: LumoraKeys.smartDimValue,
                       label: 'Tela escurecida',
                       value: showing ? '$dim%' : '—')),
             ],
@@ -58,8 +62,9 @@ class SmartCard extends StatelessWidget {
 }
 
 class _Stat extends StatelessWidget {
-  const _Stat({required this.label, required this.value});
+  const _Stat({required this.label, required this.value, this.valueKey});
 
+  final Key? valueKey;
   final String label;
   final String value;
 
@@ -72,6 +77,7 @@ class _Stat extends StatelessWidget {
         const SizedBox(height: 2),
         Text(
           value,
+          key: valueKey,
           style: const TextStyle(
             fontSize: 26,
             fontWeight: FontWeight.w800,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../core/keys.dart';
 import '../core/theme.dart';
 
 /// Botão circular grande que liga/desliga o filtro.
@@ -30,7 +31,7 @@ class PowerButton extends StatelessWidget {
               onTap();
             },
             child: AnimatedContainer(
-              key: const Key('power_button'),
+              key: LumoraKeys.powerButton,
               duration: const Duration(milliseconds: 350),
               curve: Curves.easeOutCubic,
               width: 176,

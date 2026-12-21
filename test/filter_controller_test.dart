@@ -19,11 +19,11 @@ class _FakeOverlay extends OverlayService {
   @override
   Future<void> requestPermission() async => calls.add('permission');
 
-  OverlayState _state(bool showing) =>
-      OverlayState(showing: showing, filter: showing ? 55 : 0, dim: showing ? 5 : 0);
+  OverlayStatus _state(bool showing) =>
+      OverlayStatus(showing: showing, filter: showing ? 55 : 0, dim: showing ? 5 : 0);
 
   @override
-  Future<OverlayState> configure({
+  Future<OverlayStatus> configure({
     required int filter,
     required int dim,
     required bool manual,
@@ -37,14 +37,14 @@ class _FakeOverlay extends OverlayService {
   }
 
   @override
-  Future<OverlayState> toggleNow() async {
+  Future<OverlayStatus> toggleNow() async {
     calls.add('toggleNow');
     autoShowing = !autoShowing;
     return _state(autoShowing);
   }
 
   @override
-  Future<OverlayState> state() async => _state(autoShowing);
+  Future<OverlayStatus> state() async => _state(autoShowing);
 
   @override
   Future<void> adjust({required int filter, required int dim}) async =>
@@ -53,7 +53,7 @@ class _FakeOverlay extends OverlayService {
 
 class _ThrowingOverlay extends _FakeOverlay {
   @override
-  Future<OverlayState> configure({
+  Future<OverlayStatus> configure({
     required int filter,
     required int dim,
     required bool manual,

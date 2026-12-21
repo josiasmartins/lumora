@@ -4,16 +4,15 @@ import 'package:flutter/material.dart';
 
 import '../controllers/filter_controller.dart';
 import '../core/theme.dart';
-import '../models/preset.dart';
+import '../core/time_format.dart';
 import '../widgets/app_header.dart';
-import '../widgets/glass_card.dart';
-import '../widgets/labeled_slider.dart';
+import '../widgets/adjustments_card.dart';
 import '../widgets/permission_banner.dart';
 import '../widgets/permission_guide.dart';
 import '../widgets/power_button.dart';
-import '../widgets/preset_card.dart';
-import '../core/time_format.dart';
+import '../widgets/presets_section.dart';
 import '../widgets/schedule_card.dart';
+import '../widgets/science_tile.dart';
 import '../widgets/smart_card.dart';
 import 'science_sheet.dart';
 
@@ -118,7 +117,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ),
                 const SizedBox(height: 32),
                 if (!_c.usesSmart) ...[
-                  _PresetsSection(controller: _c),
+                  PresetsSection(controller: _c),
                   const SizedBox(height: 16),
                 ],
                 if (_c.usesSmart)
@@ -128,7 +127,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     showing: _c.active,
                   )
                 else
-                  _AdjustmentsCard(controller: _c),
+                  AdjustmentsCard(controller: _c),
                 const SizedBox(height: 16),
                 ScheduleCard(
                   enabled: _c.auto,
@@ -141,115 +140,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   onEndChanged: _c.setEnd,
                 ),
                 const SizedBox(height: 16),
-                _ScienceTile(onTap: () => showScienceSheet(context)),
+                ScienceTile(onTap: () => showScienceSheet(context)),
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _PresetsSection extends StatelessWidget {
-  const _PresetsSection({required this.controller});
-
-  final FilterController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Ambientes',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            for (final p in Preset.all) ...[
-              Expanded(
-                child: PresetCard(
-                  preset: p,
-                  selected: controller.isPresetSelected(p),
-                  onTap: () => controller.selectPreset(p),
-                ),
-              ),
-              if (p != Preset.all.last) const SizedBox(width: 10),
-            ],
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _AdjustmentsCard extends StatelessWidget {
-  const _AdjustmentsCard({required this.controller});
-
-  final FilterController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    return GlassCard(
-      child: Column(
-        children: [
-          LabeledSlider(
-            title: 'Redução de luz azul',
-            icon: Icons.filter_drama_rounded,
-            value: controller.filter,
-            max: 100,
-            onChanged: controller.setFilter,
-            onChangeEnd: controller.commit,
-          ),
-          const Divider(height: 28, color: Colors.white12),
-          LabeledSlider(
-            title: 'Escurecer tela',
-            icon: Icons.brightness_4_rounded,
-            value: controller.dim,
-            max: 80,
-            onChanged: controller.setDim,
-            onChangeEnd: controller.commit,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ScienceTile extends StatelessWidget {
-  const _ScienceTile({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: const GlassCard(
-        child: Row(
-          children: [
-            Icon(Icons.science_rounded, color: LumoraColors.amber),
-            SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'O que a ciência diz?',
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  SizedBox(height: 2),
-                  Text(
-                    'Sono, olhos e pele — com fontes',
-                    style: TextStyle(fontSize: 12, color: Colors.white60),
-                  ),
-                ],
-              ),
-            ),
-            Icon(Icons.chevron_right_rounded, color: Colors.white54),
-          ],
         ),
       ),
     );

@@ -201,7 +201,7 @@ class FilterController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _apply(OverlayState s) {
+  void _apply(OverlayStatus s) {
     _showing = s.showing;
     _liveFilter = s.filter;
     _liveDim = s.dim;

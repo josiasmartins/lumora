@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../core/keys.dart';
+
 import '../core/theme.dart';
 
 enum PermissionChoice { list, appDetails }
@@ -25,10 +27,12 @@ Future<PermissionChoice?> showPermissionGuide(BuildContext context) {
       ),
       actions: [
         TextButton(
+          key: LumoraKeys.guideAppDetails,
           onPressed: () => Navigator.pop(context, PermissionChoice.appDetails),
           child: const Text('Detalhes do app'),
         ),
         FilledButton(
+          key: LumoraKeys.guideOpenList,
           onPressed: () => Navigator.pop(context, PermissionChoice.list),
           child: const Text('Abrir lista'),
         ),

@@ -1,0 +1,20 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      # Only the deprecation infos about material.dart remain; real problems fail the build.
+      - run: flutter analyze --no-fatal-infos
+      # The end-to-end battery (integration_test/) needs an Android device: run tool/e2e.ps1 locally.
+      - run: flutter test

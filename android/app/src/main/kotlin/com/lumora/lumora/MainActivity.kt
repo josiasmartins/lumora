@@ -60,6 +60,8 @@ class MainActivity : FlutterActivity() {
                             // mudar a agenda descarta ajuste manual anterior
                             override = -1,
                             lastInWindow = -1,
+                            // mexer no app encerra qualquer pausa em andamento
+                            pausedUntil = 0L,
                         )
                         cfg.save(this)
                         sincronizar(cfg)
@@ -87,6 +89,10 @@ class MainActivity : FlutterActivity() {
                         OverlayService.instance?.avaliar()
                         result.success(null)
                     }
+                    "pausar" -> {
+                        pausarFiltro(call.argument<Int>("ms")?.toLong() ?: PAUSA_PADRAO_MS)
+                        result.success(estado())
+                    }
                     "estado" -> result.success(estado())
                     else -> result.notImplemented()
                 }
@@ -97,8 +103,8 @@ class MainActivity : FlutterActivity() {
      * Esconde o nosso filtro por alguns minutos. As telas de permissão do Android
      * recusam toques ("sobreposição detectada") se houver qualquer overlay por cima.
      */
-    private fun pausarFiltro() {
-        Config.load(this).copy(pausedUntil = System.currentTimeMillis() + 3 * 60 * 1000L).save(this)
+    private fun pausarFiltro(ms: Long = PAUSA_PADRAO_MS) {
+        Config.load(this).copy(pausedUntil = System.currentTimeMillis() + ms).save(this)
         OverlayService.instance?.avaliar()
     }
 
@@ -108,10 +114,15 @@ class MainActivity : FlutterActivity() {
         val agora = Config.nowMinutes()
         val (f, d) = cfg.levels(agora)
         return mapOf(
-            "mostrando" to cfg.shouldShow(cfg.inWindow(agora)),
+            "mostrando" to (cfg.shouldShow(cfg.inWindow(agora)) && !cfg.isPaused()),
             "filtro" to f,
             "escurecer" to d,
         )
+    }
+
+    private companion object {
+        /** Tempo que o filtro some ao abrir uma tela de permissão do sistema. */
+        const val PAUSA_PADRAO_MS = 3 * 60 * 1000L
     }
 
     private fun sincronizar(cfg: Config) {

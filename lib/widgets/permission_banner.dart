@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/keys.dart';
 import '../core/theme.dart';
 import 'glass_card.dart';
 
@@ -11,6 +12,7 @@ class PermissionBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GlassCard(
+      key: LumoraKeys.permissionBanner,
       borderColor: LumoraColors.amber.withValues(alpha: .5),
       child: Row(
         children: [
@@ -22,7 +24,9 @@ class PermissionBanner extends StatelessWidget {
               style: TextStyle(fontSize: 13),
             ),
           ),
-          TextButton(onPressed: onAllow, child: const Text('Permitir')),
+          TextButton(
+              key: LumoraKeys.permissionAllow,
+              onPressed: onAllow, child: const Text('Permitir')),
         ],
       ),
     );

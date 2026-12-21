@@ -1,14 +1,14 @@
 import 'package:flutter/services.dart';
 
 /// Situação atual do filtro, informada pelo lado nativo.
-class OverlayState {
-  const OverlayState({
+class OverlayStatus {
+  const OverlayStatus({
     required this.showing,
     required this.filter,
     required this.dim,
   });
 
-  const OverlayState.off()
+  const OverlayStatus.off()
       : showing = false,
         filter = 0,
         dim = 0;
@@ -21,9 +21,9 @@ class OverlayState {
   /// Escurecimento aplicado agora, de 0 a 80.
   final int dim;
 
-  factory OverlayState.fromMap(Map<Object?, Object?>? map) {
-    if (map == null) return const OverlayState.off();
-    return OverlayState(
+  factory OverlayStatus.fromMap(Map<Object?, Object?>? map) {
+    if (map == null) return const OverlayStatus.off();
+    return OverlayStatus(
       showing: map['mostrando'] as bool? ?? false,
       filter: map['filtro'] as int? ?? 0,
       dim: map['escurecer'] as int? ?? 0,
@@ -55,7 +55,7 @@ class OverlayService {
   Future<void> openAppDetails() => _channel.invokeMethod('abrirDetalhesApp');
 
   /// Envia toda a configuração e devolve a situação atual.
-  Future<OverlayState> configure({
+  Future<OverlayStatus> configure({
     required int filter,
     required int dim,
     required bool manual,
@@ -76,22 +76,28 @@ class OverlayService {
         'fim': endMinutes,
       },
     );
-    return OverlayState.fromMap(map);
+    return OverlayStatus.fromMap(map);
   }
 
   /// No modo automático: liga ou desliga só até a próxima virada de horário.
-  Future<OverlayState> toggleNow() async => OverlayState.fromMap(
+  Future<OverlayStatus> toggleNow() async => OverlayStatus.fromMap(
       await _channel.invokeMethod<Map<Object?, Object?>>('alternarAgora'));
 
   /// Situação atual (considera o horário automático).
-  Future<OverlayState> state() async {
+  Future<OverlayStatus> state() async {
     try {
-      return OverlayState.fromMap(
+      return OverlayStatus.fromMap(
           await _channel.invokeMethod<Map<Object?, Object?>>('estado'));
     } on MissingPluginException {
-      return const OverlayState.off();
+      return const OverlayStatus.off();
     }
   }
+
+  /// Esconde o filtro por [duration] (ele volta sozinho). Usado ao abrir telas
+  /// do sistema que recusam toques com um overlay por cima.
+  Future<OverlayStatus> pause(Duration duration) async => OverlayStatus.fromMap(
+      await _channel.invokeMethod<Map<Object?, Object?>>(
+          'pausar', {'ms': duration.inMilliseconds}));
 
   /// Ajuste ao vivo enquanto o slider se move.
   Future<void> adjust({required int filter, required int dim}) =>

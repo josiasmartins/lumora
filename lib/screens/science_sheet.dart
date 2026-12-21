@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/keys.dart';
 import '../core/theme.dart';
 
 /// Folha com o resumo da evidência científica e as fontes.
@@ -16,6 +17,7 @@ Future<void> showScienceSheet(BuildContext context) {
       initialChildSize: .75,
       maxChildSize: .95,
       builder: (_, controller) => ListView(
+        key: LumoraKeys.scienceSheet,
         controller: controller,
         padding: const EdgeInsets.all(24),
         children: const [

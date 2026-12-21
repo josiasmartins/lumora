@@ -11,6 +11,8 @@ class LabeledSlider extends StatelessWidget {
     required this.max,
     required this.onChanged,
     required this.onChangeEnd,
+    this.sliderKey,
+    this.valueKey,
   });
 
   final String title;
@@ -19,6 +21,8 @@ class LabeledSlider extends StatelessWidget {
   final double max;
   final ValueChanged<double> onChanged;
   final VoidCallback onChangeEnd;
+  final Key? sliderKey;
+  final Key? valueKey;
 
   @override
   Widget build(BuildContext context) {
@@ -36,6 +40,7 @@ class LabeledSlider extends StatelessWidget {
             ),
             Text(
               '${value.round()}%',
+              key: valueKey,
               style: const TextStyle(
                 color: LumoraColors.amber,
                 fontWeight: FontWeight.w800,
@@ -45,6 +50,7 @@ class LabeledSlider extends StatelessWidget {
           ],
         ),
         Slider(
+          key: sliderKey,
           value: value,
           max: max,
           semanticFormatterCallback: (v) => '${v.round()} por cento',

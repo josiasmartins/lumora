@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/keys.dart';
 import '../core/theme.dart';
 import '../core/time_format.dart';
 import 'glass_card.dart';
@@ -64,7 +65,11 @@ class ScheduleCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Switch(value: enabled, onChanged: onToggle),
+              Switch(
+                key: LumoraKeys.autoSwitch,
+                value: enabled,
+                onChanged: onToggle,
+              ),
             ],
           ),
           const SizedBox(height: 14),
@@ -72,6 +77,7 @@ class ScheduleCard extends StatelessWidget {
             children: [
               Expanded(
                 child: _TimeTile(
+                  key: LumoraKeys.startTile,
                   label: 'Liga às',
                   minutes: startMinutes,
                   enabled: enabled,
@@ -81,6 +87,7 @@ class ScheduleCard extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: _TimeTile(
+                  key: LumoraKeys.endTile,
                   label: 'Desliga às',
                   minutes: endMinutes,
                   enabled: enabled,
@@ -106,7 +113,11 @@ class ScheduleCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Switch(value: smart, onChanged: enabled ? onSmartToggle : null),
+              Switch(
+                key: LumoraKeys.smartSwitch,
+                value: smart,
+                onChanged: enabled ? onSmartToggle : null,
+              ),
             ],
           ),
         ],
@@ -117,6 +128,7 @@ class ScheduleCard extends StatelessWidget {
 
 class _TimeTile extends StatelessWidget {
   const _TimeTile({
+    super.key,
     required this.label,
     required this.minutes,
     required this.enabled,
